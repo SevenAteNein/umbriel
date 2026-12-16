@@ -8,6 +8,7 @@
 #include "overview/overview.h"
 #include "server/activation.h"
 #include "server/allocator.h"
+#include "server/app_reopen.h"
 #include "server/backend_manager.h"
 #include "server/drm_lease.h"
 #include "server/ipc.h"
@@ -952,6 +953,9 @@ namespace umbriel {
     const bool restoreAfterRemoval = view->displacedHome().has_value();
     m_cursor->forgetView(view);
     m_focus.forgetView(view);
+    if (m_appReopen != nullptr) {
+      m_appReopen->forget(*view);
+    }
     m_registry.remove(view);
     if (restoreAfterRemoval) {
       scheduleDisplacedViewRestore();

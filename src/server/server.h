@@ -159,6 +159,7 @@ namespace umbriel {
   class TouchDevices;
   class Ipc;
   class CaptureScaleProtocol;
+  class AppReopen;
   class ToplevelIconProtocol;
 
   class Server {
@@ -206,6 +207,8 @@ namespace umbriel {
     void updateColorPreferences();
     SceneRoots& sceneRoots() const { return *m_sceneRoots; }
     ScratchpadManager* scratchpadManager() const { return m_scratchpadManager.get(); }
+    // Notes the open windows for the next start and reopens the last session's; null in a nested session.
+    AppReopen* appReopen() const { return m_appReopen.get(); }
     Overview* overview() const { return m_overview.get(); }
     Overlays& overlays() const { return *m_overlays; }
     Permissions& permissions() const { return *m_permissions; }
@@ -322,8 +325,11 @@ namespace umbriel {
     // Rebuilds stale server-wide chrome: what markDirty recorded plus the chrome bits an output recorded for itself.
     // Runs after the output's own layer and layout work, since the chrome sits over the result.
     void flushChrome(Dirty fromOutput);
+    // `launchTarget` opens the application's first window on that workspace instead of the pointer output's active
+    // one: an application reopened after a reboot (server/app_reopen.cpp).
     void spawn(
-        const char* command, const char* description = nullptr, bool withActivationToken = false, bool floating = false
+        const char* command, const char* description = nullptr, bool withActivationToken = false, bool floating = false,
+        Workspace* launchTarget = nullptr
     );
     void handleConfigReload(const ConfigReloadResult& result);
     // Re-evaluate application idle inhibitors after a surface's presentation
@@ -813,6 +819,10 @@ namespace umbriel {
     std::unique_ptr<HintRect> m_insertHint;
     std::unique_ptr<ConfigWatcher> m_configWatcher;
     std::unique_ptr<Ipc> m_ipc;
+    // Notes the open windows at a shutdown, as general.reopen_apps or the remembered choice asks, and at startup
+    // reopens what the last session noted (server/app_reopen.cpp).
+    std::unique_ptr<AppReopen> m_appReopen;
+    void syncAppReopen(bool startup);
 #ifdef UMBRIEL_HARNESS
     std::optional<uint64_t> m_frozenAnimationClockMsec;
     int64_t m_animationClockOffsetMsec = 0;

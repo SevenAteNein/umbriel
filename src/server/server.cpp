@@ -27,6 +27,7 @@
 #include "scene/hint_rect.h"
 #include "server/activation.h"
 #include "server/allocator.h"
+#include "server/app_reopen.h"
 #include "server/backend_manager.h"
 #include "server/background_effect.h"
 #include "server/capture_scale_protocol.h"
@@ -748,6 +749,7 @@ namespace umbriel {
     }
     m_inputCapture.reset();
     m_captureScaleProtocol.reset();
+    m_appReopen.reset();
     if (m_sessionActive.link.next != nullptr) {
       wl_list_remove(&m_sessionActive.link);
     }
@@ -1165,6 +1167,7 @@ namespace umbriel {
     for (const std::string& command : config().general.autostart) {
       spawn(command.c_str());
     }
+    syncAppReopen(true);
     return true;
   }
 
@@ -1231,6 +1234,9 @@ namespace umbriel {
   void Server::requestSessionExit() {
     if (m_stopping || m_sessionExitRequested) {
       return;
+    }
+    if (m_appReopen != nullptr) {
+      m_appReopen->sessionQuit();
     }
     if (!m_sessionShutdownAvailable) {
       stop();
@@ -1354,7 +1360,9 @@ namespace umbriel {
     }
   }
 
-  void Server::spawn(const char* command, const char* description, bool withActivationToken, bool floating) {
+  void Server::spawn(
+      const char* command, const char* description, bool withActivationToken, bool floating, Workspace* launchTarget
+  ) {
     if (m_socketName.empty()) {
       kLog.error("cannot spawn before the Wayland socket exists");
       return;
@@ -1431,7 +1439,7 @@ namespace umbriel {
     }
 
     if (launchToken != nullptr) {
-      m_activation->track(launchToken, true, pid, floating);
+      m_activation->track(launchToken, true, pid, floating, launchTarget);
     }
     // Bound the label and the command so a long one cannot push the pid and unit past the log line cap; those two
     // are the only trace a program that starts nothing leaves. Bytes, not display width: a run of zero-width

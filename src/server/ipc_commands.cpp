@@ -504,6 +504,13 @@ namespace umbriel {
       }
     }
 
+    void printReopenApps(const nlohmann::json& ok) {
+      std::println(
+          "{} ({})", ok.value("reopen", false) ? "on" : "off",
+          ok.value("remembered", false) ? "remembered choice" : "general.reopen_apps"
+      );
+    }
+
     const char* transformName(wl_output_transform transform) {
       switch (transform) {
       case WL_OUTPUT_TRANSFORM_NORMAL:
@@ -1840,6 +1847,9 @@ namespace umbriel {
     constexpr std::array kRevokeChoices{std::string_view{kRevokeAllWord}};
     constexpr std::array kUnsetChoices{std::string_view{kUnsetAllWord}};
     constexpr std::array kOnOffChoices{std::string_view{"on"}, std::string_view{"off"}};
+    constexpr std::array kReopenChoices{
+        std::string_view{"on"}, std::string_view{"off"}, std::string_view{"default"}, std::string_view{"status"}
+    };
     constexpr std::array kSwipePhaseChoices{
         std::string_view{"begin"}, std::string_view{"update"}, std::string_view{"end"}
     };
@@ -1872,6 +1882,10 @@ namespace umbriel {
       {"config-unset", "<key|--all>", "drop runtime overrides so the file or default applies again",
        IpcCommandGroup::Config, true, &IpcCommands::configUnset, nullptr, 2,
        IpcArgCompletion(IpcArgCompletion::Kind::Choice, kUnsetChoices, "drop every override")},
+      {"reopen-apps", "<on|off|default|status>",
+       "remember whether the open windows come back at the next start (default: as general.reopen_apps says)",
+       IpcCommandGroup::Control, true, &IpcCommands::reopenApps, &printReopenApps, 2,
+       IpcArgCompletion(IpcArgCompletion::Kind::Choice, kReopenChoices)},
       {"effects", "", "inspect effect presets, pools, and owner selections", IpcCommandGroup::Inspect, false,
        &IpcCommands::effects, &printEffects},
       {"windows", "", "list windows (app id and title)", IpcCommandGroup::Inspect, false, &IpcCommands::windows,

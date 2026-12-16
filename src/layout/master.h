@@ -54,6 +54,13 @@ namespace umbriel {
     bool swapViews(View* a, View* b) override;
     bool promoteFromStack();
     bool demoteToStack();
+    // The rows in order, the master area's first, then the stack's. With masterRows(), what server/app_reopen.cpp
+    // notes of a tile.
+    std::vector<View*> rowOrder() const;
+    size_t masterRows() const { return m_master.views.size(); }
+    // Moves `view` to place `index` of that order, counted without it, then gives the master area `masterRows` rows as
+    // far as there are windows for them. For a window reopened after a reboot.
+    bool placeAt(View* view, size_t index, size_t masterRows);
     void removeView(View* view) override;
     void moveColumn(int from, int to) override;
     void arrange(const wlr_box& usable) override;

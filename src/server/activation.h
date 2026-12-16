@@ -11,6 +11,7 @@ struct wlr_xdg_activation_v1;
 namespace umbriel {
   class Server;
   class View;
+  class Workspace;
 
   // Owns xdg-activation: which tokens are trusted, where a launched application's first window is placed, and whether
   // an activation request focuses its window or marks it urgent.
@@ -23,10 +24,13 @@ namespace umbriel {
     Activation& operator=(const Activation&) = delete;
 
     // A token for a compositor-started launch, or null when none could be created. `track` it once the launched
-    // process has a pid.
+    // process has a pid. `launchTarget` opens the launch's first window on that workspace instead of the pointer
+    // output's active one: an application reopened after a reboot (server/app_reopen.cpp).
     wlr_xdg_activation_token_v1* createLaunchToken();
-    void
-    track(wlr_xdg_activation_token_v1* token, bool compositorIssued, pid_t launchPid = 0, bool launchFloating = false);
+    void track(
+        wlr_xdg_activation_token_v1* token, bool compositorIssued, pid_t launchPid = 0, bool launchFloating = false,
+        Workspace* launchTarget = nullptr
+    );
     // Places a window from the launch token its process inherited through the environment.
     void assignLaunchOriginFromEnvironment(View& view);
     // A launch the IPC client started for itself ends its placement claim.

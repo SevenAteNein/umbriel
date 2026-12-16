@@ -579,6 +579,8 @@ namespace umbriel {
     // dialog loses its link; null falls back to this view's own workspace.
     CloseSnapshotId captureSnapshot(bool held, bool withShadow, Workspace* resolvedWorkspace = nullptr);
     friend class Activation;
+    // Puts a window reopened after a reboot where it was, as a launch token would (server/app_reopen.cpp).
+    friend class AppReopen;
     friend class Cursor;
     friend class ScratchpadManager;
     friend class ColorManager;

@@ -242,8 +242,10 @@ namespace umbriel {
     );
   }
 
-  void
-  Activation::track(wlr_xdg_activation_token_v1* token, bool compositorIssued, pid_t launchPid, bool launchFloating) {
+  void Activation::track(
+      wlr_xdg_activation_token_v1* token, bool compositorIssued, pid_t launchPid, bool launchFloating,
+      Workspace* launchTarget
+  ) {
     auto* watch = new TokenWatch();
     watch->server = &m_server;
     watch->createdAt = std::chrono::steady_clock::now();
@@ -257,7 +259,9 @@ namespace umbriel {
     }
 
     Workspace* launchWorkspace = nullptr;
-    if (compositorIssued) {
+    if (compositorIssued && launchTarget != nullptr) {
+      launchWorkspace = launchTarget;
+    } else if (compositorIssued) {
       if (Output* output = m_server.outputFromWlr(m_server.preferredOutput());
           output != nullptr && output->workspaceGroup() != nullptr) {
         launchWorkspace = output->workspaceGroup()->active();

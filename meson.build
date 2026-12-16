@@ -1005,6 +1005,7 @@ core_sources = files(
   'src/server/ipc.cpp',
   'src/server/ipc_commands.cpp',
   'src/server/keyboards.cpp',
+  'src/server/app_reopen.cpp',
 )
 
 # The ICC characterization unit has two shapes: lcms2 parsing, or an inert

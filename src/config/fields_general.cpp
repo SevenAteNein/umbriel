@@ -368,6 +368,14 @@ namespace umbriel {
           boolean("focus_on_activate", &G::focusOnActivate),
           boolean("attach_modal_dialogs", &G::attachModalDialogs),
           boolean("honor_restored_maximize", &G::honorRestoredMaximize),
+          registry::choice(
+              "reopen_apps", &G::reopenApps,
+              {
+                  {.name = "off", .value = G::ReopenApps::Off},
+                  {.name = "shutdown", .value = G::ReopenApps::Shutdown},
+                  {.name = "always", .value = G::ReopenApps::Always},
+              }
+          ),
           registry::strings("autostart", &G::autostart),
       };
       return fields;

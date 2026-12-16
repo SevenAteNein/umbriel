@@ -696,6 +696,47 @@ namespace umbriel {
     return true;
   }
 
+  std::vector<View*> MasterStackLayout::rowOrder() const {
+    std::vector<View*> order;
+    order.reserve(m_master.views.size() + m_stack.views.size() + m_secondStack.views.size());
+    for (const Area* area : {&m_master, &m_stack, &m_secondStack}) {
+      order.insert(order.end(), area->views.begin(), area->views.end());
+    }
+    return order;
+  }
+
+  bool MasterStackLayout::placeAt(View* view, size_t index, size_t masterRows) {
+    Area* from = areaOf(view);
+    if (from == nullptr) {
+      return false;
+    }
+    const double weight = eraseRow(*from, static_cast<size_t>(rowInArea(*from, view)));
+    if (index <= m_master.views.size()) {
+      insertRow(m_master, index, view, weight);
+    } else if (const size_t row = index - m_master.views.size(); row <= m_stack.views.size() || !masterIsCenter()) {
+      insertRow(m_stack, row, view, weight);
+    } else {
+      insertRow(m_secondStack, row - m_stack.views.size(), view, weight);
+    }
+    // The master area's last row moves to the top of the stack, the stack's first row to the end of the master area:
+    // either way the order stays.
+    const size_t wanted = std::max<size_t>(1, masterRows);
+    while (m_master.views.size() > wanted) {
+      View* demoted = m_master.views.back();
+      insertRow(m_stack, 0, demoted, eraseRow(m_master, m_master.views.size() - 1));
+    }
+    while (m_master.views.size() < wanted) {
+      Area* stack = !m_stack.views.empty() ? &m_stack : (!m_secondStack.views.empty() ? &m_secondStack : nullptr);
+      if (stack == nullptr) {
+        break;
+      }
+      View* promoted = stack->views.front();
+      insertRow(m_master, m_master.views.size(), promoted, eraseRow(*stack, 0));
+    }
+    rebuildColumns();
+    return true;
+  }
+
   void MasterStackLayout::removeView(View* view) {
     const bool wasMaster = rowInArea(m_master, view) >= 0;
     if (!wasMaster && areaOf(view) == nullptr) {

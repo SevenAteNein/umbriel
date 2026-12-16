@@ -13,6 +13,7 @@
 #include "scene/effect_registry.h"
 #include "scene/ssd_frame.h"
 #include "scene/surface_blur.h"
+#include "server/app_reopen.h"
 #include "server/ipc.h"
 #include "server/server.h"
 #include "view/view.h"
@@ -297,6 +298,11 @@ namespace umbriel {
   }
 
   void View::handleMap() {
+    // A window whose application ID came after its opening configure takes its reopen note now, while it may still
+    // be given a workspace.
+    if (AppReopen* reopen = m_server->appReopen(); reopen != nullptr) {
+      reopen->claim(*this);
+    }
     m_hasEverMapped = true;
     // The XDG map signal is emitted before the root surface commit signal.
     // Refresh only the root cache here, then let each descendant's own commit
@@ -349,8 +355,16 @@ namespace umbriel {
     if (m_launchFloating && !rule.defaultFloating) {
       rule.defaultFloating = true;
     }
-    m_initialRules = rule;
     m_initialRuleHistory.clear();
+    // A window reopened after a reboot opens as it was noted. The rules its note overrides count as seen, so a title
+    // that comes late does not undo it.
+    if (AppReopen* reopen = m_server->appReopen(); reopen != nullptr) {
+      const ResolvedWindowRule unnoted = rule;
+      if (reopen->applyNote(*this, rule)) {
+        m_initialRuleHistory.push_back(unnoted);
+      }
+    }
+    m_initialRules = rule;
     m_initialRuleHistory.push_back(rule);
     m_initialRulesAppId = ruleText(appId());
     m_initialRulesTitle = ruleText(title());
@@ -476,6 +490,10 @@ namespace umbriel {
         // layoutAttach only handles tiled arrivals.
         m_workspace->exitFullscreenForIncomingView(this);
       }
+    }
+    // A reopened tile takes its noted place among the tiles reopened with it.
+    if (AppReopen* reopen = m_server->appReopen(); reopen != nullptr) {
+      reopen->opened(*this);
     }
 
     // Apply rule opacity: flush to scene buffers immediately so views on
@@ -1014,6 +1032,12 @@ namespace umbriel {
     syncXwaylandShape();
     if (openingConfigurePending() || reconfigureOpeningState) {
       m_openingFloatingRuleSize = {};
+      // A window of an application reopened after a reboot takes its note before anything is sized: the note names
+      // the workspace, and with it the output the rules match against.
+      AppReopen* reopen = m_server->appReopen();
+      if (reopen != nullptr) {
+        reopen->claim(*this);
+      }
       // Resolve window rules early to influence initial tiled/float decision and size.
       WindowRuleState openingState = ruleState();
       openingState.focused = false;
@@ -1022,6 +1046,9 @@ namespace umbriel {
       ResolvedWindowRule rule = resolveRulesForOpening(openingState);
       if (m_launchFloating && !rule.defaultFloating) {
         rule.defaultFloating = true;
+      }
+      if (reopen != nullptr) {
+        reopen->applyNote(*this, rule);
       }
       ScratchpadManager* scratchpadManager = m_server->scratchpadManager();
       const bool launchRuleOverride = m_launchPlacementPending

@@ -1360,6 +1360,11 @@ namespace umbriel {
       bool attachModalDialogs = true;
       // Honor maximized state restored by a client while its window opens.
       bool honorRestoredMaximize = false;
+      // When the open windows are noted, to be reopened at the next start: never, at a shutdown or reboot, or also
+      // when the session is left with session-quit. A choice kept with `umbriel reopen-apps` goes over it
+      // (server/app_reopen.h).
+      enum class ReopenApps : uint8_t { Off, Shutdown, Always };
+      ReopenApps reopenApps = ReopenApps::Off;
       bool operator==(const General&) const = default;
     } general;
 

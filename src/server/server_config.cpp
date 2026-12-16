@@ -216,6 +216,7 @@ namespace umbriel {
         if (m_xwayland != nullptr) {
           m_xwayland->updatePrimaryOutput();
         }
+        syncAppReopen(false);
       }
       if (systemKeymapChanged && !result.effects.input) {
         m_keyboards->applyConfig();
