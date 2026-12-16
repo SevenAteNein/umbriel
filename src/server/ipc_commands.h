@@ -39,6 +39,8 @@ namespace umbriel {
     static nlohmann::json focusedWindow(Server& server, IpcArgs args);
     static nlohmann::json workspaces(Server& server, IpcArgs args);
     static nlohmann::json submap(Server& server, IpcArgs args);
+    // computah: where the pointer is, in layout coordinates, and the output under it.
+    static nlohmann::json cursor(Server& server, IpcArgs args);
     static nlohmann::json layers(Server& server, IpcArgs args);
     static nlohmann::json outputs(Server& server, IpcArgs args);
     static nlohmann::json color(Server& server, IpcArgs args);

@@ -471,6 +471,12 @@ namespace umbriel {
       std::println("{}", name.empty() ? "unnamed" : name);
     }
 
+    void printCursor(const nlohmann::json& ok) {
+      const auto& output = ok.at("output");
+      std::println("{:.0f},{:.0f} {}", ok.value("x", 0.0), ok.value("y", 0.0),
+                   output.is_object() ? output.value("name", std::string{}) : std::string{"-"});
+    }
+
     void printKeyboardLayouts(const nlohmann::json& ok) {
       const size_t currentIndex = ok.value("current_index", size_t{0});
       const auto& names = ok.at("names");
@@ -1196,6 +1202,35 @@ namespace umbriel {
     return nlohmann::json{{"ok", std::move(active)}};
   }
 
+  // computah: the pointer position for helpers that act on what is under it (Force Click). Read-only: x and y in
+  // layout (logical) coordinates, the output under the pointer with its layout box and scale, and whether the
+  // session is locked. Nothing about windows or their contents.
+  nlohmann::json IpcCommands::cursor(Server& server, IpcArgs /*args*/) {
+    const wlr_cursor* pointer = server.cursor()->wlr();
+    nlohmann::json output = nullptr;
+    if (wlr_output* wlrOutput = wlr_output_layout_output_at(server.outputLayout(), pointer->x, pointer->y)) {
+      wlr_box box{};
+      wlr_output_layout_get_box(server.outputLayout(), wlrOutput, &box);
+      output = {
+          {"name", wlrOutput->name},
+          {"x", box.x},
+          {"y", box.y},
+          {"width", box.width},
+          {"height", box.height},
+          {"scale", wlrOutput->scale},
+      };
+    }
+    return nlohmann::json{{
+        "ok",
+        {
+            {"x", pointer->x},
+            {"y", pointer->y},
+            {"output", std::move(output)},
+            {"locked", server.sessionLocked()},
+        },
+    }};
+  }
+
   nlohmann::json IpcCommands::layers(Server& server, IpcArgs /*args*/) {
     nlohmann::json layers = nlohmann::json::array();
     for (const auto& l : server.layerSurfaces()) {
@@ -1882,6 +1917,8 @@ namespace umbriel {
        &printWorkspaces},
       {"submap", "", "show the active keybind submap", IpcCommandGroup::Inspect, false, &IpcCommands::submap,
        &printSubmap},
+      {"cursor", "", "show the pointer position and the output under it", IpcCommandGroup::Inspect, false,
+       &IpcCommands::cursor, &printCursor},
       {"layers", "", "list layer-shell surfaces", IpcCommandGroup::Inspect, false, &IpcCommands::layers, &printLayers},
       {"outputs", "", "list outputs and modes", IpcCommandGroup::Inspect, false, &IpcCommands::outputs, &printOutputs},
       {"color", "", "show color-management state", IpcCommandGroup::Inspect, false, &IpcCommands::color, &printColor},
