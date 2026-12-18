@@ -226,6 +226,8 @@ The Home Manager module (`inputs.umbriel.homeModules.default`) and the hjem modu
 
 When `settings` is omitted, both modules leave the user configuration path untouched, so Umbriel loads its packaged configuration.
 
+The configuration file these modules write is read-only, so Noctalia's Umbriel theme template cannot add its `noctalia.toml` include to it. When `settings` is an attrset, both modules add `"noctalia.toml"` to `include.optional.files` themselves, after any files already listed, so Umbriel follows the Noctalia theme. Set `programs.umbriel.includeNoctaliaTheme = false` to leave it out. A raw TOML string or path is written unchanged; add the include there by hand, as in [Configuration](configuration.md).
+
 ### Binary cache
 
 Pre-built `x86_64-linux` and `aarch64-linux` packages for Umbriel and its portal are available from [Cachix](https://app.cachix.org/cache/umbriel). Add the cache to the NixOS configuration to avoid compiling them locally:
